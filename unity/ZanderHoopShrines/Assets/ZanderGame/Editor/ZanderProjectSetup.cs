@@ -52,19 +52,27 @@ namespace ZanderGame.EditorTools
             Setup(false);
         }
 
-        /// <summary>The game reads the controller through the classic Input Manager
-        /// (axes in ProjectSettings/InputManager.asset). If the project was switched to
-        /// "Input System Package (New)" only, switch it to "Both".</summary>
+        /// <summary>
+        /// Controllers are read through BOTH of Unity's input systems (the new Input System
+        /// package handles XInput pads like the GameSir Kaleid reliably; the classic Input
+        /// Manager is the fallback). Set Active Input Handling to "Both" and offer a restart.
+        /// </summary>
         static void EnsureInputHandling()
         {
             var objs = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
             if (objs == null || objs.Length == 0) return;
             var so = new SerializedObject(objs[0]);
             var prop = so.FindProperty("activeInputHandler");
-            if (prop == null || prop.intValue != 1) return;   // 0 = old, 1 = new only, 2 = both
+            if (prop == null || prop.intValue == 2) return;   // 0 = old, 1 = new only, 2 = both
             prop.intValue = 2;
             so.ApplyModifiedProperties();
-            Debug.LogWarning("[Zander] Active Input Handling set to 'Both' so the controller works. Restart Unity to apply.");
+            AssetDatabase.SaveAssets();
+            Debug.LogWarning("[Zander] Active Input Handling set to 'Both' for controller support. Restart Unity to apply.");
+            if (!Application.isBatchMode &&
+                EditorUtility.DisplayDialog("Zander's Hoop Shrines - controller support",
+                    "Unity needs to restart once to turn on controller support (Input System: Both).\n\nRestart now?",
+                    "Restart Unity", "Later"))
+                EditorApplication.OpenProject(System.IO.Directory.GetCurrentDirectory());
         }
 
         static void Setup(bool verbose)

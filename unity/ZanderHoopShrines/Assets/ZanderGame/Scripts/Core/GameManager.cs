@@ -121,14 +121,13 @@ namespace ZanderGame
                     return;
                 case GameState.Victory:
                     SetCursor(false);
-                    if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) ||
-                        Input.GetKeyDown(KeyCode.JoystickButton0)) State = GameState.Playing;
+                    if (Controls.ContinueDown) State = GameState.Playing;
                     return;
             }
 
             // ---- playing ----
             SetCursor(true);
-            if (Input.GetMouseButtonDown(0)) SetCursor(true);
+            if (Controls.ClickDown) SetCursor(true);
             PlayTime += Time.deltaTime;
             if (Controls.PauseDown)
             {

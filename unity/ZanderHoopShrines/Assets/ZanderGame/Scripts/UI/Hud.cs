@@ -138,6 +138,9 @@ namespace ZanderGame
             Text(new Rect(bx + 30, by + 20, bw - 60, 270), controls, _small, Color.white);
             float pulse = 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 4f);
             Text(new Rect(0, by + 330, W, 60), Controls.UsingGamepad ? "Press A to start!" : "Click or press SPACE to start!", _med, new Color(1, 1, 1, pulse));
+            string padName = Controls.ControllerName;
+            Text(new Rect(0, by + 390, W, 40), padName != null ? "Controller connected: " + padName : "No controller detected (keyboard + mouse)",
+                _center, padName != null ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 1f, 1f, 0.6f));
             var st = new GUIStyle(_center);
             st.alignment = TextAnchor.MiddleCenter;
             Text(new Rect(0, H - 60, W, 40), "Learn 7 moves in 7 shrines, then beat KING SWAT one-on-one!", st, GoldC);
@@ -390,6 +393,9 @@ namespace ZanderGame
                     ActivatePause(gm, i);
                 }
             }
+            string pad = Controls.ControllerName;
+            Text(new Rect(0, by + 420, W, 40), pad != null ? "Controller: " + pad : "No controller detected - plug it in (USB) and press any button",
+                _center, pad != null ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.7f, 0.5f));
             Text(new Rect(0, by + 380, W, 40),
                 Controls.UsingGamepad ? "D-pad: choose    A: select    B: back" : "Click a button, or press Esc to resume", _center,
                 new Color(1, 1, 1, 0.8f));

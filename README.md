@@ -26,8 +26,8 @@ contest on the Championship Court.
 
 **If something looks off**
 * *Pink objects:* use **Zander → Setup Project**, then press Play again.
-* *Unity asks about the Input System / restart:* click **Yes** and let it restart. The game reads the controller
-  through Unity's classic Input Manager (axes in `ProjectSettings/InputManager.asset`).
+* *Unity asks to enable the new Input System backends / restart:* click **Yes**. The game reads the controller
+  through Unity's Input System package (and the classic Input Manager as a fallback), so either way works.
 * *Controller does nothing:* plug it in **before** pressing Play or starting the .exe.
 
 The whole game (courts, puzzles, characters, boss, UI and sounds) builds itself at runtime,
