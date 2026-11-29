@@ -395,6 +395,86 @@ def _icon_ball(c, x, y, r):
     _emblem(c, x, y, r * 0.9, "ball", "#2C3E66")
 
 
+# --------------------------------------------------------------------------- #
+# Gym surfaces (walls, wall pads, ceiling, rubber floor)
+# --------------------------------------------------------------------------- #
+def gym_wall(size=1024):
+    """One tile = 2 x 2 m of smooth painted gym wall (seamless)."""
+    s = skia.Surface(size, size)
+    c = s.getCanvas()
+    c.clear(C("#E8E3D6"))
+    rnd = random.Random(21)
+    for _ in range(1400):   # soft paint texture
+        x, y = rnd.uniform(0, size), rnd.uniform(0, size)
+        c.drawCircle(x, y, rnd.uniform(1, 3), fill(C("#D9D3C4", 70)))
+    for x in (0, size // 2, size):   # faint panel seams every metre
+        c.drawLine(x, 0, x, size, stroke(C("#C9C2B1", 160), 3))
+    # gentle anime light streak
+    g = skia.GradientShader.MakeLinear([(size * 0.2, 0), (size * 0.6, 0)], [C("#FFFFFF", 0), C("#FFFFFF", 40), C("#FFFFFF", 0)],
+                                       [0, 0.5, 1])
+    c.drawRect(skia.Rect.MakeWH(size, size), fill(C("#FFFFFF"), g))
+    return save(s, "GymWall.png")
+
+
+def wall_pad(w=512, h=1024):
+    """One tile = 1 m wide x 2 m tall gym wall pad (greyscale - tinted per room)."""
+    s = skia.Surface(w, h)
+    c = s.getCanvas()
+    c.clear(C("#3A3A3A"))
+    inset = w * 0.03
+    r = skia.RRect.MakeRectXY(skia.Rect.MakeLTRB(inset, inset, w - inset, h - inset), w * 0.08, w * 0.08)
+    g = skia.GradientShader.MakeLinear([(0, 0), (0, h)], [C("#FFFFFF"), C("#E6E6E6"), C("#C8C8C8")], [0, 0.45, 1])
+    c.drawRRect(r, fill(C("#FFFFFF"), g))
+    # puffy highlight + shading at the sides
+    side = skia.GradientShader.MakeLinear([(inset, 0), (w - inset, 0)],
+                                          [C("#000000", 40), C("#000000", 0), C("#000000", 0), C("#000000", 50)],
+                                          [0, 0.2, 0.8, 1])
+    c.drawRRect(r, fill(C("#000000"), side))
+    c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeLTRB(w * 0.22, h * 0.05, w * 0.32, h * 0.6), w * 0.05, w * 0.05),
+                fill(C("#FFFFFF", 90)))
+    c.drawRRect(r, stroke(C("#000000", 70), 4))
+    return save(s, "WallPad.png")
+
+
+def gym_ceiling(size=1024):
+    """One tile = 4 x 4 m: dark acoustic ceiling panels crossed by a steel truss."""
+    s = skia.Surface(size, size)
+    c = s.getCanvas()
+    c.clear(C("#2E3748"))
+    n = 4
+    for i in range(n):
+        for j in range(n):
+            x0, y0 = i * size / n, j * size / n
+            c.drawRect(skia.Rect.MakeLTRB(x0 + 4, y0 + 4, x0 + size / n - 4, y0 + size / n - 4), fill(C("#343E51")))
+    for k in range(n + 1):
+        c.drawLine(k * size / n, 0, k * size / n, size, stroke(C("#20283A"), 8))
+        c.drawLine(0, k * size / n, size, k * size / n, stroke(C("#20283A"), 8))
+    # steel truss across the middle
+    y = size / 2
+    c.drawRect(skia.Rect.MakeLTRB(0, y - size * 0.06, size, y + size * 0.06), fill(C("#5C6573")))
+    for k in range(9):
+        x = k * size / 8
+        c.drawLine(x, y - size * 0.05, x + size / 16, y + size * 0.05, stroke(C("#3E4552"), 10))
+        c.drawLine(x + size / 16, y + size * 0.05, x + size / 8, y - size * 0.05, stroke(C("#3E4552"), 10))
+    c.drawLine(0, y - size * 0.06, size, y - size * 0.06, stroke(C("#8C96A6"), 6))
+    return save(s, "GymCeiling.png")
+
+
+def sport_floor(size=1024):
+    """One tile = 2 x 2 m of speckled rubber sports flooring (corridors, ledges)."""
+    s = skia.Surface(size, size)
+    c = s.getCanvas()
+    c.clear(C("#3C4A63"))
+    rnd = random.Random(8)
+    for _ in range(9000):
+        col = rnd.choice(["#5A6A88", "#2C3850", "#7E8BA6", "#E8772E", "#2A6FE8"])
+        a = 200 if col in ("#E8772E", "#2A6FE8") else 150
+        if col in ("#E8772E", "#2A6FE8") and rnd.random() > 0.15:
+            continue
+        c.drawCircle(rnd.uniform(0, size), rnd.uniform(0, size), rnd.uniform(1.5, 3.5), fill(C(col, a)))
+    return save(s, "SportFloor.png")
+
+
 # Court list - must match LevelBuilder.cs
 COURTS = [
     ("Lobby", 16, 14, "#1F5FD6", False, False, False, 6.0, "ball"),
@@ -416,6 +496,10 @@ def main():
     stone_wall()
     flagstones()
     ceiling()
+    gym_wall()
+    wall_pad()
+    gym_ceiling()
+    sport_floor()
     banner("Banner_King.png", "#7A35D0", "#4A1A8A", "#FFC21A", _icon_crown99)
     banner("Banner_Zander.png", "#2A6FE8", "#163E96", "#FFC21A", _icon_z8)
     banner("Banner_Shrine.png", "#2C3E66", "#1A2440", "#FFB347", _icon_ball)

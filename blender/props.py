@@ -111,7 +111,7 @@ def make_hoop():
 
 def make_pressure_plate():
     root = _root("PressurePlate")
-    stone = M("PlateStone", "#565D6B", 0.85)
+    stone = M("PlateBase", "#4A5568", 0.85)
     glow = M("PlateGlow", "#FFB347", 0.3, emission="#FF9A1F", emission_strength=1.5)
     top_mat = M("PlateTop", "#4AA3FF", 0.45)
     base = B("base", (0, 0, 0.05), (1.6, 1.6, 0.1), mat=stone, bevel=0.066)
@@ -125,8 +125,8 @@ def make_pressure_plate():
 
 def make_gate():
     root = _root("Gate")
-    stone = M("GateStone", "#4A5162", 0.85)
-    stone_dark = M("GateStoneDark", "#373D4B", 0.9)
+    stone = M("GateFrame", "#5C6573", 0.4, 0.6)
+    stone_dark = M("GateFrameDark", "#3B4252", 0.4, 0.6)
     glow = M("GateGlow", "#FFB347", 0.3, emission="#FF9A1F", emission_strength=2.0)
     panel_mat = M("GatePanel", "#2C3E66", 0.5, 0.2)
     ball = M("GateEmblem", "#E8772E", 0.6)
@@ -154,7 +154,7 @@ def make_gate():
 
 def make_ball_dispenser():
     root = _root("BallDispenser")
-    stone = M("DispStone", "#565D6B", 0.8)
+    stone = M("DispBody", "#E8E3D6", 0.6)
     trim = M("DispTrim", "#2C3E66", 0.5)
     glow = M("DispGlow", "#FFB347", 0.3, emission="#FF9A1F", emission_strength=2.0)
     objs = [
@@ -306,7 +306,7 @@ def make_bridge():
     """Stone-and-wood shrine bridge deck: 4 m wide, 8.6 m long, 0.5 m thick,
     centred on its origin, running along -Y/+Y (Unity Z). Glowing orange edges."""
     root = _root("Bridge")
-    stone = M("BridgeStone", "#4E5668", 0.85)
+    stone = M("BridgeSteel", "#5C6573", 0.4, 0.6)
     wood = M("BridgePlank", "#B07A43", 0.7)
     glow = M("BridgeGlow", "#FF8A1F", 0.3, emission="#FF8A1F", emission_strength=1.5)
     objs = [B("beam_l", (-1.75, 0, -0.02), (0.5, 8.6, 0.46), mat=stone, bevel=0.06),

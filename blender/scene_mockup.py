@@ -28,21 +28,28 @@ def box(name, c, s, mat, uv_scale=None):
 
 # court 18 x 24, Unity z 18..42 -> here y 18..42
 bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 30, 0)); f = bpy.context.active_object
-f.scale = (18, 24, 1); bpy.ops.object.transform_apply(scale=True)
-f.data.materials.append(tex_mat("Court", T + "Court_Shrine1.png"))
-stone = tex_mat("Stone", T + "StoneWall.png")
-base = col_mat("WallBase", (0.04, 0.05, 0.08)); cap = col_mat("WallCap", (0.2, 0.24, 0.33)); dark = col_mat("CapTrim", (0.025, 0.03, 0.05))
+f.scale = (18, 24, 1)  # (court texture is stretched slightly - mock-up only); bpy.ops.object.transform_apply(scale=True)
+f.data.materials.append(tex_mat("Court", T + "Court_Shoot.png"))
+stone = tex_mat("Stone", T + "GymWall.png")
+pad = tex_mat("Pad", T + "WallPad.png", 1, 1)
+pad.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.9, 0.3, 0.05, 1)
+mix = pad.node_tree.nodes.new("ShaderNodeMixRGB"); mix.blend_type = "MULTIPLY"; mix.inputs[0].default_value = 1.0
+mix.inputs[2].default_value = (0.95, 0.32, 0.06, 1)
+img = [n for n in pad.node_tree.nodes if n.type == "TEX_IMAGE"][0]
+pad.node_tree.links.new(img.outputs["Color"], mix.inputs[1])
+pad.node_tree.links.new(mix.outputs[0], pad.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+stripe = col_mat("Stripe", (0.8, 0.25, 0.04)); cap = col_mat("WallCap", (0.11, 0.13, 0.17)); dark = cap
 def wall(name, c, s, has_base=True):
     box(name, c, s, stone, True)
     bottom, top = c[2] - s[2] / 2, c[2] + s[2] / 2
-    if has_base: box(name + "b", (c[0], c[1], bottom + 0.22), (s[0] + 0.12, s[1] + 0.12, 0.44), base)
-    box(name + "c", (c[0], c[1], top + 0.09), (s[0] + 0.22, s[1] + 0.22, 0.18), cap)
-    box(name + "t", (c[0], c[1], top - 0.04), (s[0] + 0.08, s[1] + 0.08, 0.08), dark)
-wall("W", (-9.5, 30, 4), (1, 26, 8)); wall("E", (9.5, 30, 4), (1, 26, 8))
-wall("NL", (-6.25, 42.5, 4), (5.5, 1, 8)); wall("NR", (6.25, 42.5, 4), (5.5, 1, 8))
-wall("NT", (0, 42.5, 6.15), (3.0, 1, 3.7), False)
-glow = col_mat("Glow", (1.0, 0.55, 0.1))
-for x in (-8.98, 8.98): box("trim", (x, 30, 2.6), (0.06, 24, 0.12), glow)
+    if has_base:
+        box(name + "p", (c[0], c[1], bottom + 1.0), (s[0] + 0.16, s[1] + 0.16, 2.0), pad, True)
+        box(name + "s", (c[0], c[1], bottom + 3.0), (s[0] + 0.04, s[1] + 0.04, 0.32), stripe)
+    box(name + "c", (c[0], c[1], top + 0.05), (s[0] + 0.1, s[1] + 0.1, 0.1), cap)
+wall("W", (-9.5, 30, 5.5), (1, 26, 11)); wall("E", (9.5, 30, 5.5), (1, 26, 11))
+wall("NL", (-6.25, 42.5, 5.5), (5.5, 1, 11)); wall("NR", (6.25, 42.5, 5.5), (5.5, 1, 11))
+wall("NT", (0, 42.5, 7.65), (3.0, 1, 6.7), False)
+
 
 def append(blend, loc, rot_z=0, scale=1.0):
     with bpy.data.libraries.load(blend) as (src, dst):
@@ -56,12 +63,13 @@ def append(blend, loc, rot_z=0, scale=1.0):
         o.location = loc; o.rotation_euler = (0, 0, math.radians(rot_z)); o.scale = (scale,) * 3
     return roots
 O = R + "/blender/output/"
-append(O + "Hoop.blend", (0, 38.4, 0), 180)     # faces -Y (south) toward the player... rotate so rim faces camera
+append(O + "Hoop.blend", (0, 38.4, 0), 0)       # rim faces -Y, toward the camera
 append(O + "Gate.blend", (0, 42.5, 0), 0)
 append(O + "PressurePlate.blend", (5.5, 33, 0))
 append(O + "PressurePlate.blend", (-5, 25, 0))
 append(O + "BallDispenser.blend", (5, 25, 0))
-append(O + "ShrinePillar.blend", (-7.8, 40.8, 0)); append(O + "ShrinePillar.blend", (7.8, 40.8, 0))
+for x in (-7.8, 7.8):
+    box("col", (x, 40.8, 2.5), (1, 1, 5), pad, True); box("colband", (x, 40.8, 3.0), (1.04, 1.04, 0.32), col_mat("W", (0.9, 0.9, 0.9)))
 z = append(O + "Zander.blend", (1.5, 27.5, 0), 200)
 for o in bpy.data.objects:
     if o.type == "ARMATURE" and o.animation_data:

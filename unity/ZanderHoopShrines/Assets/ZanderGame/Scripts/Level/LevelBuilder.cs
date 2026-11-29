@@ -67,7 +67,8 @@ namespace ZanderGame
         /// <summary>Painted flagstone floor (corridors, ledges); plain colour if the texture is missing.</summary>
         static Material Flagstones(float w, float l)
         {
-            var tex = Resources.Load<Texture2D>("Textures/Flagstones");
+            var tex = Resources.Load<Texture2D>("Textures/SportFloor");
+            if (tex == null) tex = Resources.Load<Texture2D>("Textures/Flagstones");
             if (tex == null) return Mat.Color("#4E5668", 0.2f);
             tex.wrapMode = TextureWrapMode.Repeat;
             return Mat.Textured(tex, new Vector2(w / 2f, l / 2f), 0.3f);
@@ -79,25 +80,44 @@ namespace ZanderGame
                 Flagstones(x1 - x0, z1 - z0));
         }
 
+        /// <summary>The current room's team colour (wall pads, stripes, plyo boxes).</summary>
+        static Color _accent = new Color(0.12f, 0.37f, 0.84f);
+        static readonly Dictionary<Color, Material> PadMats = new Dictionary<Color, Material>();
+
+        /// <summary>Gym wall padding / plyo-box material in a team colour, tiled per metre.</summary>
+        static Material PadMaterial(Color c, float width, float height)
+        {
+            var tex = Resources.Load<Texture2D>("Textures/WallPad");
+            if (tex == null) return Mat.Color(c, 0.3f);
+            tex.wrapMode = TextureWrapMode.Repeat;
+            var m = Mat.Textured(tex, new Vector2(Mathf.Max(1f, Mathf.Round(width)), Mathf.Max(1f, height / 2f)), 0.3f,
+                Mat.DefaultOutline);
+            m.color = c;
+            return m;
+        }
+
         /// <summary>
-        /// A stone wall segment with a dark painted base course and a light capstone ledge
-        /// on top (the anime shrine look). Trims have no colliders.
+        /// A gym wall segment: smooth painted wall, padded panels along the bottom in the
+        /// room's team colour, a team-colour stripe and a slim metal top trim.
+        /// Trims have no colliders.
         /// </summary>
         static void StoneWall(string name, Transform parent, Vector3 center, Vector3 size, bool baseCourse = true,
             bool cap = true)
         {
             Build.StoneBox(name, parent, center, size);
             float bottom = center.y - size.y / 2, top = center.y + size.y / 2;
-            if (baseCourse && size.y > 1.2f)
-                Build.Box(name + "_Base", parent, new Vector3(center.x, bottom + 0.22f, center.z),
-                    new Vector3(size.x + 0.12f, 0.44f, size.z + 0.12f), Mat.Color("#363C4D", 0.2f), false);
-            if (cap)
+            float len = Mathf.Max(size.x, size.z);
+            if (baseCourse && size.y > 2.6f)
             {
-                Build.Box(name + "_Cap", parent, new Vector3(center.x, top + 0.09f, center.z),
-                    new Vector3(size.x + 0.22f, 0.18f, size.z + 0.22f), Mat.Color("#7C879E", 0.2f), false);
-                Build.Box(name + "_CapTrim", parent, new Vector3(center.x, top - 0.04f, center.z),
-                    new Vector3(size.x + 0.08f, 0.08f, size.z + 0.08f), Mat.Color("#2C3242", 0.2f), false);
+                Build.Box(name + "_Pads", parent, new Vector3(center.x, bottom + 1.0f, center.z),
+                    new Vector3(size.x + 0.16f, 2.0f, size.z + 0.16f), PadMaterial(_accent, len, 2f), false);
+                if (size.y > 3.6f)
+                    Build.Box(name + "_Stripe", parent, new Vector3(center.x, bottom + 3.0f, center.z),
+                        new Vector3(size.x + 0.04f, 0.32f, size.z + 0.04f), Mat.Color(_accent * 0.85f, 0.3f), false);
             }
+            if (cap)
+                Build.Box(name + "_Cap", parent, new Vector3(center.x, top + 0.05f, center.z),
+                    new Vector3(size.x + 0.1f, 0.1f, size.z + 0.1f), Mat.Color("#5C6573", 0.5f, 0.4f), false);
         }
 
         /// <summary>
@@ -116,10 +136,6 @@ namespace ZanderGame
             StoneWall("WallE", parent, new Vector3(x1 + t / 2, yMid, (z0 + z1) / 2), new Vector3(t, height, z1 - z0 + 2 * t));
             EndWall(parent, x0, x1, z0 - t / 2, yBottom, yTop, southGap, southGapY0, southGapY1, "S");
             EndWall(parent, x0, x1, z1 + t / 2, yBottom, yTop, northGap, northGapY0, northGapY1, "N");
-            // glowing trim strip along the top of the side walls
-            var glow = Mat.Glow(Mat.Hex("#FFB347"), Mat.Hex("#FF9A1F"), 1.2f);
-            Build.Box("TrimW", parent, new Vector3(x0 + 0.02f, yBottom + 2.6f, (z0 + z1) / 2), new Vector3(0.06f, 0.12f, z1 - z0), glow, false);
-            Build.Box("TrimE", parent, new Vector3(x1 - 0.02f, yBottom + 2.6f, (z0 + z1) / 2), new Vector3(0.06f, 0.12f, z1 - z0), glow, false);
         }
 
         void EndWall(Transform parent, float x0, float x1, float zc, float yBottom, float yTop, float gap, float gy0,
@@ -154,12 +170,13 @@ namespace ZanderGame
         /// The roof casts no shadows so the sun still fills the room softly.
         /// </summary>
         void Roof(Transform parent, float x0, float x1, float z0, float z1, float yTop, bool lanterns = true,
-            string lanternHex = "#FFB347", float lanternSpacing = 7.5f)
+            string lanternHex = "#FFF1D6", float lanternSpacing = 7.5f)
         {
             var roof = Build.Group("Roof", parent).transform;
             float w = x1 - x0 + 2f, l = z1 - z0 + 2f;
             float cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-            var tex = Resources.Load<Texture2D>("Textures/Ceiling");
+            var tex = Resources.Load<Texture2D>("Textures/GymCeiling");
+            if (tex == null) tex = Resources.Load<Texture2D>("Textures/Ceiling");
             Material m;
             if (tex != null)
             {
@@ -170,7 +187,7 @@ namespace ZanderGame
             var ceil = Build.Floor("Ceiling", roof, new Vector3(cx, yTop, cz), w, l, m, 0.6f);
             ceil.transform.localRotation = Quaternion.Euler(180, 0, 0);   // face down into the room
             // beams across the room every 4 m
-            var wood = Mat.Color("#5B3A22", 0.2f);
+            var wood = Mat.Color("#5C6573", 0.5f, 0.5f);   // steel beams
             for (float z = z0 + 2f; z < z1 - 1f; z += 4f)
                 Build.Box("Beam", roof, new Vector3(cx, yTop - 0.2f, z), new Vector3(w, 0.4f, 0.45f), wood, false);
             Build.Box("BeamLong", roof, new Vector3(cx, yTop - 0.25f, cz), new Vector3(0.5f, 0.5f, l), wood, false);
@@ -197,13 +214,13 @@ namespace ZanderGame
         void Lantern(Transform parent, Vector3 ceilingPoint, float drop, string hex)
         {
             drop = Mathf.Max(0.6f, drop);
-            var g = Build.Group("Lantern", parent, ceilingPoint).transform;
-            var dark = Mat.Color("#2C2420", 0.2f);
-            var glow = Mat.Glow(Mat.Hex(hex), Mat.Hex(hex), 2.2f);
-            Build.Box("Chain", g, new Vector3(0, -drop / 2, 0), new Vector3(0.05f, drop, 0.05f), dark, false);
-            Build.Prim(PrimitiveType.Cylinder, "CapTop", g, new Vector3(0, -drop - 0.05f, 0), new Vector3(0.5f, 0.06f, 0.5f), dark, false);
-            Build.Prim(PrimitiveType.Sphere, "Glow", g, new Vector3(0, -drop - 0.4f, 0), new Vector3(0.55f, 0.65f, 0.55f), glow, false);
-            Build.Prim(PrimitiveType.Cylinder, "CapBottom", g, new Vector3(0, -drop - 0.75f, 0), new Vector3(0.36f, 0.05f, 0.36f), dark, false);
+            // a round gym high-bay lamp on a rod
+            var g = Build.Group("GymLamp", parent, ceilingPoint).transform;
+            var dark = Mat.Color("#3B4252", 0.5f, 0.5f);
+            var glow = Mat.Glow(Mat.Hex(hex), Mat.Hex(hex), 2.4f);
+            Build.Box("Rod", g, new Vector3(0, -drop / 2, 0), new Vector3(0.05f, drop, 0.05f), dark, false);
+            Build.Prim(PrimitiveType.Cylinder, "Hood", g, new Vector3(0, -drop - 0.12f, 0), new Vector3(0.9f, 0.12f, 0.9f), dark, false);
+            Build.Prim(PrimitiveType.Cylinder, "Lens", g, new Vector3(0, -drop - 0.25f, 0), new Vector3(0.78f, 0.02f, 0.78f), glow, false);
             Build.PointLight(g, new Vector3(0, -drop - 0.6f, 0), Mat.Hex(hex), 12f, 1.0f);
         }
 
@@ -252,7 +269,7 @@ namespace ZanderGame
             StoneWall("CorW", parent, new Vector3(-width / 2 - 0.5f, y + 3f, (z0 + z1) / 2), new Vector3(1, 6, z1 - z0));
             StoneWall("CorE", parent, new Vector3(width / 2 + 0.5f, y + 3f, (z0 + z1) / 2), new Vector3(1, 6, z1 - z0));
             Roof(parent, -width / 2 - 1f, width / 2 + 1f, z0, z1, y + 6f, false);
-            Lantern(parent, new Vector3(0, y + 6f, (z0 + z1) / 2), 1.2f, "#FFB347");
+            Lantern(parent, new Vector3(0, y + 6f, (z0 + z1) / 2), 1.2f, "#FFF1D6");
         }
 
         void Pillars(Transform parent, float x0, float x1, float z0, float z1, float y)
@@ -260,15 +277,11 @@ namespace ZanderGame
             foreach (var p in new[] { new Vector3(x0 + 1.2f, y, z0 + 1.2f), new Vector3(x1 - 1.2f, y, z0 + 1.2f),
                          new Vector3(x0 + 1.2f, y, z1 - 1.2f), new Vector3(x1 - 1.2f, y, z1 - 1.2f) })
             {
-                var m = ModelLibrary.Spawn("ShrinePillar", parent, p);
-                if (m == null)
-                {
-                    Build.StoneBox("Pillar", parent, p + Vector3.up * 2.5f, new Vector3(1, 5, 1));
-                    Build.Box("Rune", parent, p + new Vector3(0, 3.2f, 0), new Vector3(1.04f, 0.9f, 1.04f),
-                        Mat.Glow(Mat.Hex("#FFB347"), Mat.Hex("#FF9A1F"), 1.5f), false);
-                }
-                Build.Collider("PillarCol", parent, p + Vector3.up * 2.5f, new Vector3(1.1f, 5f, 1.1f));
-                Build.PointLight(parent, p + new Vector3(0, 5.5f, 0), Mat.Hex("#FFB347"), 9f, 0.9f);
+                // padded gym column
+                Build.Box("Column", parent, p + Vector3.up * 2.5f, new Vector3(1f, 5f, 1f), PadMaterial(_accent, 1f, 5f));
+                Build.Box("ColumnCap", parent, p + Vector3.up * 5.05f, new Vector3(1.1f, 0.1f, 1.1f), Mat.Color("#5C6573", 0.5f, 0.4f), false);
+                Build.Box("ColumnBand", parent, p + Vector3.up * 3.0f, new Vector3(1.04f, 0.32f, 1.04f), Mat.Color("#F4F4F4", 0.3f), false);
+                Build.PointLight(parent, p + new Vector3(0, 5.5f, 0), Mat.Hex("#FFF1D6"), 9f, 0.8f);
             }
         }
 
@@ -303,6 +316,7 @@ namespace ZanderGame
         void BuildLobby()
         {
             var a = Area("Lobby").transform;
+            _accent = Mat.Hex("#1F5FD6");
             const float x0 = -8, x1 = 8, z0 = 0, z1 = 14;
             CourtFloor("Lobby", a, x0, x1, z0, z1, 0, Mat.Hex("#1F5FD6"), false);
             Walls(a, x0, x1, z0, z1, 0, 9, 0, 3.6f);
@@ -351,6 +365,7 @@ namespace ZanderGame
             float wallH = 12f, float pit0 = 0f, float pit1 = 0f)
         {
             _shrineNo++;
+            _accent = Mat.Hex(paint);
             var s = new Shell { A = Area("Shrine" + _shrineNo + "_" + key).transform, X0 = -w / 2, X1 = w / 2, Z0 = _z, Z1 = _z + l };
             var a = s.A;
             bool pit = pit1 > pit0;
@@ -365,6 +380,14 @@ namespace ZanderGame
                 Build.StoneBox("PitWallN", a, new Vector3(0, pitY / 2 - 0.5f, s.Z0 + pit1 - 0.01f), new Vector3(w, -pitY - 1f, 0.02f));
                 Build.PointLight(a, new Vector3(0, -3, s.Z0 + (pit0 + pit1) / 2), Mat.Hex("#1E4BFF"), 14f, 2f);
                 Walls(a, s.X0, s.X1, s.Z0, s.Z1, pitY, wallH - pitY, 3.6f, 3.0f, 0, 4.3f, 0, 4.3f);
+                // walls start at the pit bottom: add the floor-level padding + stripe on the side walls
+                foreach (float x in new[] { s.X0, s.X1 })
+                {
+                    Build.Box("FloorPads", a, new Vector3(x, 1.0f, (s.Z0 + s.Z1) / 2), new Vector3(0.16f, 2.0f, l),
+                        PadMaterial(_accent, l, 2f), false);
+                    Build.Box("FloorStripe", a, new Vector3(x, 3.0f, (s.Z0 + s.Z1) / 2), new Vector3(0.04f, 0.32f, l),
+                        Mat.Color(_accent * 0.85f, 0.3f), false);
+                }
             }
             else
             {
@@ -388,11 +411,12 @@ namespace ZanderGame
             return g;
         }
 
+        /// <summary>A padded plyo box in the room's team colour with a grippy top.</summary>
         void Step(Transform a, string name, Vector3 center, Vector3 size)
         {
-            Build.StoneBox(name, a, center, size);
-            Build.Box(name + "_Top", a, center + Vector3.up * (size.y / 2 + 0.01f), new Vector3(size.x, 0.02f, size.z),
-                Mat.Color("#7C879E", 0.2f), false);
+            Build.Box(name, a, center, size, PadMaterial(_accent, Mathf.Max(size.x, size.z), size.y));
+            Build.Box(name + "_Top", a, center + Vector3.up * (size.y / 2 + 0.01f), new Vector3(size.x - 0.06f, 0.02f, size.z - 0.06f),
+                Mat.Color("#2C3242", 0.2f), false);
         }
 
         void BuildShrines()
@@ -660,6 +684,7 @@ namespace ZanderGame
             // the arena is authored at z 130..170 and moved to sit after the last shrine
             var a = Area("Arena").transform;
             float dz = _z - 130f;
+            _accent = Mat.Hex("#6A2DB8");
             a.localPosition = new Vector3(0, 0, dz);
             const float x0 = -15, x1 = 15, z0 = 130, z1 = 170;
             CourtFloor("Arena", a, x0, x1, z0, z1, 0, Mat.Hex("#6A2DB8"), true, true, true, 6.5f);

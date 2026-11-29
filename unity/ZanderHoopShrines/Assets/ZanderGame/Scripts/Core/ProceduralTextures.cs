@@ -125,7 +125,8 @@ namespace ZanderGame
         {
             if (_stone != null) return _stone;
             // hand-painted stone from blender/courts.py, if present
-            var painted = Resources.Load<Texture2D>("Textures/StoneWall");
+            var painted = Resources.Load<Texture2D>("Textures/GymWall");
+            if (painted == null) painted = Resources.Load<Texture2D>("Textures/StoneWall");
             if (painted != null)
             {
                 painted.wrapMode = TextureWrapMode.Repeat;

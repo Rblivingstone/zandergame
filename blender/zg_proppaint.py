@@ -24,7 +24,7 @@ def kind_of(name):
     n = name.lower()
     if any(k in n for k in ("stone", "pillar", "gatestone", "dark", "plinth")):
         return KIND_STONE
-    if any(k in n for k in ("metal", "pole", "post", "frame", "rail", "hanger")):
+    if any(k in n for k in ("metal", "pole", "post", "frame", "rail", "hanger", "steel")):
         return KIND_METAL
     if "ballorange" in n or "trophyball" in n:
         return KIND_LEATHER
