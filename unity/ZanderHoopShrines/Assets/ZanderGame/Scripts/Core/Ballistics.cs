@@ -47,6 +47,22 @@ namespace ZanderGame
             return Mathf.Clamp(1.1f + d * 0.22f, 1.2f, 4.5f);
         }
 
+        /// <summary>
+        /// Shot at a hoop that may be moving: aims at where the rim WILL be when the
+        /// ball arrives (offset = deliberate miss offset, if any).
+        /// </summary>
+        public static Vector3 SolveHoop(Vector3 from, Hoop hoop, Vector3 offset, float arcBonus, out float time)
+        {
+            var target = hoop.RimCenter + offset;
+            var v = Solve(from, target, ShotArc(from, target) + arcBonus, out time);
+            for (int i = 0; i < 4; i++)
+            {
+                target = hoop.PredictRim(time) + offset;
+                v = Solve(from, target, ShotArc(from, target) + arcBonus, out time);
+            }
+            return v;
+        }
+
         /// <summary>Solve against a moving target by iterating on flight time.</summary>
         public static Vector3 SolveLeading(Vector3 from, Vector3 target, Vector3 targetVel, float arc, out float time)
         {

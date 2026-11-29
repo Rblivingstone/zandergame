@@ -392,7 +392,8 @@ namespace ZanderGame
                 Ball = null;
                 if (makesIt)
                 {
-                    ball.Release(rim + Vector3.up * 0.32f, Vector3.down * 5f, BallOwner.Player);
+                    // carry the hoop's sideways motion so the ball drops straight through a moving rim
+                    ball.Release(rim + Vector3.up * 0.32f, Vector3.down * 5f + hoop.Velocity, BallOwner.Player);
                     ball.IsDunk = true;
                     Hud.Toast("SLAM DUNK!", new Color(1f, 0.8f, 0.2f));
                 }
@@ -401,7 +402,7 @@ namespace ZanderGame
                     // jammed onto the front of the rim: it bounces back out
                     var side = Vector3.Cross(Vector3.up, f) * UnityEngine.Random.Range(-1f, 1f);
                     ball.Release(rim + f * (hoop.RimRadius + 0.05f) + Vector3.up * 0.2f,
-                        f * 2.6f + Vector3.up * 3.2f + side * 1.2f, BallOwner.Player);
+                        f * 2.6f + Vector3.up * 3.2f + side * 1.2f + hoop.Velocity, BallOwner.Player);
                     ball.IsDunk = true;
                     GameAudio.PlayAt("rim", rim, 1f, 0.85f);
                     Rumble.Pulse(0.5f, 0.2f, 0.2f);
@@ -473,7 +474,7 @@ namespace ZanderGame
                         target += flatDir * 0.9f + Vector3.up * 0.3f;
                         break;
                 }
-                v = Ballistics.SolveLeading(from, target, hoop.Velocity, Ballistics.ShotArc(from, target), out _);
+                v = Ballistics.SolveHoop(from, hoop, target - hoop.RimCenter, 0f, out _);
             }
             else if (AimTarget is ReboundBoard board)
             {

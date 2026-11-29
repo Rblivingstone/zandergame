@@ -599,7 +599,7 @@ namespace ZanderGame
             var start = FaceCenter + Facing * 0.45f;
             Vector3 v;
             if (target is Hoop hoop)
-                v = Ballistics.SolveLeading(start, point, hoop.Velocity, Ballistics.ShotArc(start, point) + 0.5f, out _);
+                v = Ballistics.SolveHoop(start, hoop, Vector3.zero, 0.5f, out _);
             else
                 v = Ballistics.Solve(start, point + Vector3.up * 0.1f, 1.2f, out _);
             ball.Redirect(start, v);

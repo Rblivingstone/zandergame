@@ -43,7 +43,28 @@ namespace ZanderGame
 
         public Transform Rim { get; private set; }
         public Vector3 RimCenter => Rim.position;
-        public Vector3 Velocity { get; private set; }
+        /// <summary>Hoop velocity: exact for hoops on a MovingHoopRig, measured otherwise.</summary>
+        public Vector3 Velocity => Rig != null ? Rig.Velocity : _measuredVelocity;
+        Vector3 _measuredVelocity;
+        MovingHoopRig _rig;
+        bool _rigLooked;
+
+        MovingHoopRig Rig
+        {
+            get
+            {
+                if (!_rigLooked)
+                {
+                    _rig = GetComponentInParent<MovingHoopRig>();
+                    _rigLooked = true;
+                }
+                return _rig;
+            }
+        }
+
+        /// <summary>Where the rim centre will be after 'seconds'.</summary>
+        public Vector3 PredictRim(float seconds) =>
+            RimCenter + (Rig != null ? Rig.OffsetAfter(seconds) : _measuredVelocity * seconds);
         public bool Lit => _lit && (Mode != HoopMode.Timed || Time.time < _litUntil);
         public float TimeLeft => Mode == HoopMode.Timed ? Mathf.Max(0, _litUntil - Time.time) : 0;
 
@@ -144,7 +165,7 @@ namespace ZanderGame
         void FixedUpdate()
         {
             var p = Rim.position;
-            Velocity = (p - _prevRim) / Time.fixedDeltaTime;
+            _measuredVelocity = (p - _prevRim) / Time.fixedDeltaTime;
             _prevRim = p;
         }
 
